@@ -3,7 +3,7 @@ import io
 import json
 import tempfile
 import unittest
-from decimal import localcontext
+from decimal import ROUND_DOWN, Inexact, Rounded, Subnormal, localcontext
 from pathlib import Path
 
 from cod_analytics import MetricsSchema, analyze_csv, calculate_metrics
@@ -68,6 +68,43 @@ class AnalyticsTests(unittest.TestCase):
             result = calculate_metrics([self.row(expected="12345.67", received="12345.66")])
         self.assertEqual(result["overall"]["outstanding_cod"], "0.01")
         self.assertEqual(result["overall"]["booked_amount"], "12345.67")
+
+    def test_caller_exponents_and_traps_do_not_change_rates_or_money(self):
+        with localcontext() as caller:
+            caller.prec, caller.Emin, caller.Emax = 2, -2, 2
+            caller.rounding = ROUND_DOWN
+            caller.traps[Inexact] = caller.traps[Rounded] = caller.traps[Subnormal] = True
+            caller.flags[Inexact] = True
+            before = (
+                caller.prec,
+                caller.Emin,
+                caller.Emax,
+                caller.rounding,
+                dict(caller.traps),
+                dict(caller.flags),
+            )
+            report = calculate_metrics(
+                [
+                    self.row("a", expected="12345.67", received="12345.66"),
+                    self.row("b", expected="0", status="returned"),
+                    self.row("c", expected="0.000001", received="0.000001", status="pending"),
+                ]
+            )["overall"]
+            self.assertEqual(report["delivery_rate"], "0.333333")
+            self.assertEqual(report["booked_amount"], "12345.670001")
+            self.assertEqual(report["outstanding_cod"], "0.01")
+            self.assertEqual(report["received_on_undelivered"], "0.000001")
+            self.assertEqual(
+                before,
+                (
+                    caller.prec,
+                    caller.Emin,
+                    caller.Emax,
+                    caller.rounding,
+                    dict(caller.traps),
+                    dict(caller.flags),
+                ),
+            )
 
     def test_groups_and_global_counts(self):
         rows = [

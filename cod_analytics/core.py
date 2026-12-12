@@ -3,7 +3,15 @@
 import re
 from collections import Counter
 from dataclasses import dataclass
-from decimal import ROUND_HALF_EVEN, Decimal, localcontext
+from decimal import (
+    ROUND_HALF_EVEN,
+    Context,
+    Decimal,
+    DivisionByZero,
+    InvalidOperation,
+    Overflow,
+    localcontext,
+)
 
 from ._io import read_rows
 from ._money import amount
@@ -19,6 +27,16 @@ MONEY = (
     "received_on_undelivered",
 )
 ZERO = Decimal(0)
+_ARITHMETIC_CONTEXT = Context(
+    prec=64,
+    rounding=ROUND_HALF_EVEN,
+    Emin=-999999,
+    Emax=999999,
+    capitals=1,
+    clamp=0,
+    flags=[],
+    traps=[InvalidOperation, DivisionByZero, Overflow],
+)
 
 
 @dataclass(frozen=True)
@@ -110,8 +128,7 @@ def _calculate(numbered_rows, schema, group_by, currency):
         raise ValueError("currency must be a three-letter uppercase code")
     overall, groups, seen = _state(), {}, set()
     currency_presence = None
-    with localcontext() as ctx:
-        ctx.prec = 64
+    with localcontext(_ARITHMETIC_CONTEXT):
         for line, row in numbered_rows:
 
             def text(column):

@@ -27,6 +27,10 @@ entire run. This is a snapshot calculator, not an event-log deduplicator.
 All rates are fractions between 0 and 1, serialized as six-place decimal strings
 with round-half-even rounding. A zero denominator produces JSON `null`.
 
+Arithmetic uses a private Decimal context, including exponent limits and traps.
+The caller's Decimal settings and signal flags are preserved; restrictive
+caller contexts do not change amounts or the documented rounding of rates.
+
 | Metric | Definition |
 | --- | --- |
 | delivery_rate | delivered / all orders, including pending and cancelled |
