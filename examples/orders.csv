@@ -1,0 +1,5 @@
+order_id,expected_amount,received_amount,status,currency,courier,region
+SYN-001,100,80,delivered,DZD,synthetic-a,north
+SYN-002,50,0,returned,DZD,synthetic-a,north
+SYN-003,200,220,delivered,DZD,synthetic-b,south
+SYN-004,80,,in_transit,DZD,synthetic-b,south
