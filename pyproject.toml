@@ -13,6 +13,10 @@ license-files = ["LICENSE"]
 authors = [{name = "raouf4wo-alt"}]
 classifiers = ["Programming Language :: Python :: 3", "Operating System :: OS Independent"]
 
+[project.urls]
+Repository = "https://github.com/raouf4wo-alt/cod-analytics"
+Issues = "https://github.com/raouf4wo-alt/cod-analytics/issues"
+
 [project.scripts]
 cod-analytics = "cod_analytics.cli:main"
 
